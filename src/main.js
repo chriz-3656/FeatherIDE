@@ -1,4 +1,5 @@
 import { eventBus } from './utils/events.js';
+import { getIcon } from './utils/icons.js';
 import { TabManager } from './editor/tabs.js';
 import { EditorManager } from './editor/editor.js';
 import { FileTreeManager } from './explorer/file_tree.js';
@@ -44,6 +45,9 @@ class FeatherApp {
     this.diffModal = new DiffModalManager(this.editorManager);
     this.statusBar = new StatusBarManager(document.getElementById('status-bar'));
 
+    // Populate Custom SVG Icons
+    this.renderIcons();
+
     // 6. Bind Global System Events & UI Handlers
     this.bindEvents();
     this.setupRailNavigation();
@@ -55,6 +59,25 @@ class FeatherApp {
       content: `# Feather IDE - AI-Native Desktop IDE\n\nProduction-quality, lightweight desktop editor built with Tauri v2, Rust, and Vanilla ES Modules.\n\n### Quick Start\n- Open Palette: **Ctrl+P** or **Ctrl+Shift+P**\n- Toggle AI Panel: Ask prompt on the right side\n- Toggle Terminal: **Ctrl+\`**\n- Settings: **Ctrl+,**\n`,
       language: 'markdown'
     });
+  }
+
+  renderIcons() {
+    const iconMap = {
+      'top-settings-btn': 'settings',
+      'rail-explorer-btn': 'explorer',
+      'rail-search-btn': 'search',
+      'rail-git-btn': 'git',
+      'rail-plugins-btn': 'plugins',
+      'rail-settings-btn': 'settings',
+      'close-panel-btn': 'close'
+    };
+
+    for (const [id, iconName] of Object.entries(iconMap)) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.innerHTML = getIcon(iconName);
+      }
+    }
   }
 
   bindEvents() {

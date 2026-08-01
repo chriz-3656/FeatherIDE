@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Feather IDE - AI Native Desktop IDE</title>
+  <link rel="icon" type="image/png" href="/logo.png" />
   <link rel="stylesheet" href="/src/ui/themes/styles.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,7 +16,7 @@
     <header class="top-bar">
       <div class="top-bar-left">
         <div class="app-brand">
-          <span class="app-logo-icon">🪶</span>
+          <img src="/logo.png" class="app-logo-img" alt="Feather IDE Logo" />
           <span>Feather IDE</span>
         </div>
         <nav class="top-menu">
@@ -36,7 +37,7 @@
       </div>
 
       <div class="top-bar-right">
-        <button class="btn-icon" id="top-settings-btn" title="Settings">⚙</button>
+        <button class="btn-icon" id="top-settings-btn" title="Settings"></button>
       </div>
     </header>
 
@@ -45,13 +46,13 @@
       <!-- Activity Rail -->
       <aside class="activity-rail">
         <div class="rail-group">
-          <button class="rail-button active" data-panel="explorer" title="Explorer">📂</button>
-          <button class="rail-button" data-panel="search" title="Search">🔍</button>
-          <button class="rail-button" data-panel="git" title="Git Integration">🌿</button>
-          <button class="rail-button" data-panel="plugins" title="Extensions">🧩</button>
+          <button class="rail-button active" data-panel="explorer" title="Explorer" id="rail-explorer-btn"></button>
+          <button class="rail-button" data-panel="search" title="Search" id="rail-search-btn"></button>
+          <button class="rail-button" data-panel="git" title="Git Integration" id="rail-git-btn"></button>
+          <button class="rail-button" data-panel="plugins" title="Extensions" id="rail-plugins-btn"></button>
         </div>
         <div class="rail-group">
-          <button class="rail-button" id="rail-settings-btn" title="Settings">⚙</button>
+          <button class="rail-button" id="rail-settings-btn" title="Settings"></button>
         </div>
       </aside>
 
@@ -83,7 +84,7 @@
               <span class="panel-tab" data-tab="agent-logs">Agent PTY Logs</span>
               <span class="panel-tab" data-tab="output">Output</span>
             </div>
-            <button class="btn-icon" id="close-panel-btn">✕</button>
+            <button class="btn-icon" id="close-panel-btn"></button>
           </div>
           <div class="bottom-panel-body" id="bottom-panel-body">
             <div id="xterm-container"></div>
