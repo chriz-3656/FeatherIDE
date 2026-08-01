@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Feather IDE - AI Native Desktop IDE</title>
+  <link rel="stylesheet" href="/src/ui/themes/styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div id="app">
+    <!-- Top Bar Navigation -->
+    <header class="top-bar">
+      <div class="top-bar-left">
+        <div class="app-brand">
+          <span class="app-logo-icon">🪶</span>
+          <span>Feather IDE</span>
+        </div>
+        <nav class="top-menu">
+          <span class="menu-item" id="menu-file">File</span>
+          <span class="menu-item" id="menu-edit">Edit</span>
+          <span class="menu-item" id="menu-view">View</span>
+          <span class="menu-item" id="menu-ai">AI</span>
+          <span class="menu-item" id="menu-terminal">Terminal</span>
+          <span class="menu-item" id="menu-help">Help</span>
+        </nav>
+      </div>
+
+      <div class="top-bar-center">
+        <button class="command-trigger-btn" id="top-command-trigger">
+          <span>Search files or commands...</span>
+          <span class="palette-shortcut">Ctrl+P</span>
+        </button>
+      </div>
+
+      <div class="top-bar-right">
+        <button class="btn-icon" id="top-settings-btn" title="Settings">⚙</button>
+      </div>
+    </header>
+
+    <!-- Main Workspace Area -->
+    <main class="main-workspace">
+      <!-- Activity Rail -->
+      <aside class="activity-rail">
+        <div class="rail-group">
+          <button class="rail-button active" data-panel="explorer" title="Explorer">📂</button>
+          <button class="rail-button" data-panel="search" title="Search">🔍</button>
+          <button class="rail-button" data-panel="git" title="Git Integration">🌿</button>
+          <button class="rail-button" data-panel="plugins" title="Extensions">🧩</button>
+        </div>
+        <div class="rail-group">
+          <button class="rail-button" id="rail-settings-btn" title="Settings">⚙</button>
+        </div>
+      </aside>
+
+      <!-- Left Sidebar Panel -->
+      <section class="sidebar" id="left-sidebar">
+        <div class="sidebar-header">
+          <span id="sidebar-panel-title">Explorer</span>
+        </div>
+        <div class="sidebar-content" id="sidebar-panel-content">
+          <!-- Dynamic Tree View / Git View / Search View -->
+        </div>
+      </section>
+
+      <!-- Center Work Area -->
+      <section class="center-container">
+        <!-- Editor Tabs -->
+        <div class="editor-tabs-bar" id="editor-tabs-bar"></div>
+
+        <!-- Monaco Editor Viewport -->
+        <div class="editor-viewport">
+          <div id="monaco-editor-container"></div>
+        </div>
+
+        <!-- Bottom Integrated Terminal Panel -->
+        <div class="bottom-panel" id="bottom-panel">
+          <div class="bottom-panel-header">
+            <div class="panel-tabs">
+              <span class="panel-tab active" data-tab="terminal">Terminal</span>
+              <span class="panel-tab" data-tab="agent-logs">Agent PTY Logs</span>
+              <span class="panel-tab" data-tab="output">Output</span>
+            </div>
+            <button class="btn-icon" id="close-panel-btn">✕</button>
+          </div>
+          <div class="bottom-panel-body" id="bottom-panel-body">
+            <div id="xterm-container"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right AI Panel -->
+      <section class="right-panel" id="right-ai-panel">
+        <!-- Dynamic Chat Panel -->
+      </section>
+    </main>
+
+    <!-- Status Bar -->
+    <footer class="status-bar" id="status-bar"></footer>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
