@@ -16,6 +16,7 @@ import { pluginSystem } from './plugins/plugin_system.js';
 class FeatherApp {
   constructor() {
     this.currentWorkspaceRoot = null;
+    this.terminalVisible = true;
     this.init();
   }
 
@@ -47,12 +48,15 @@ class FeatherApp {
     // 6. Bind Global System Events & UI Handlers
     this.bindEvents();
     this.setupRailNavigation();
+    this.setupKeyboardShortcuts();
+    this.setupBottomPanelToggle();
+    this.setupWindowResize();
 
     // Default welcome tab
     this.tabManager.openTab({
       path: 'Welcome.md',
       name: 'Welcome.md',
-      content: `# Feather IDE - AI-Native Desktop IDE\n\nProduction-quality, lightweight desktop editor built with Tauri v2, Rust, and Vanilla ES Modules.\n\n### Quick Start\n- Open Palette: **Ctrl+P** or **Ctrl+Shift+P**\n- Toggle AI Panel: Ask prompt on the right side\n- Toggle Terminal: **Ctrl+\`**\n- Settings: **Ctrl+,**\n`,
+      content: `# Feather IDE - AI-Native Desktop IDE\n\nProduction-quality, lightweight desktop editor built with Tauri v2, Rust, and Vanilla ES Modules.\n\n### Quick Start\n- Open Palette: **Ctrl+P** or **Ctrl+Shift+P\n- Toggle AI Panel: Ask prompt on the right side\n- Toggle Terminal: **Ctrl+\`**\n- Save File: **Ctrl+S**\n- Open Folder: **Ctrl+O**\n- Settings: **Ctrl+,**\n`,
       language: 'markdown'
     });
   }
@@ -122,6 +126,30 @@ class FeatherApp {
       }
     });
 
+    // Save file request
+    eventBus.on('file:saveActiveRequest', async () => {
+      const activeTab = this.tabManager.getActiveTab();
+      if (!activeTab) return;
+
+      const content = this.editorManager.getValue();
+      if (window.__TAURI_INTERNALS__) {
+        try {
+          await window.__TAURI_INTERNALS__.invoke('write_file_content', {
+            path: activeTab.path,
+            content
+          });
+          this.tabManager.setTabDirty(activeTab.id, false);
+          eventBus.emit('status:message', { message: `Saved ${activeTab.name}` });
+        } catch (err) {
+          console.error('Save failed:', err);
+        }
+      } else {
+        // Web fallback: just mark as clean
+        this.tabManager.setTabDirty(activeTab.id, false);
+        eventBus.emit('status:message', { message: `Saved ${activeTab.name}` });
+      }
+    });
+
     // Command palette trigger button
     document.getElementById('top-command-trigger').addEventListener('click', () => {
       eventBus.emit('palette:open');
@@ -171,6 +199,81 @@ class FeatherApp {
         }
       });
     });
+  }
+
+  setupKeyboardShortcuts() {
+    window.addEventListener('keydown', (e) => {
+      const ctrl = e.ctrlKey || e.metaKey;
+
+      // Ctrl+S -> Save
+      if (ctrl && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        eventBus.emit('file:saveActiveRequest');
+      }
+
+      // Ctrl+O -> Open Folder
+      if (ctrl && e.key.toLowerCase() === 'o') {
+        e.preventDefault();
+        eventBus.emit('workspace:openRequest');
+      }
+
+      // Ctrl+` -> Toggle Terminal
+      if (ctrl && e.key === '`') {
+        e.preventDefault();
+        this.toggleTerminal();
+      }
+
+      // Ctrl+, -> Settings
+      if (ctrl && e.key === ',') {
+        e.preventDefault();
+        eventBus.emit('settings:openModal');
+      }
+
+      // Ctrl+Shift+A -> Toggle AI Panel
+      if (ctrl && e.shiftKey && e.key.toLowerCase() === 'a') {
+        e.preventDefault();
+        this.toggleAIPanel();
+      }
+    });
+  }
+
+  setupBottomPanelToggle() {
+    const closeBtn = document.getElementById('close-panel-btn');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', () => this.toggleTerminal());
+    }
+  }
+
+  setupWindowResize() {
+    window.addEventListener('resize', () => {
+      if (this.terminalManager) {
+        this.terminalManager.fit();
+      }
+    });
+  }
+
+  toggleTerminal() {
+    const panel = document.getElementById('bottom-panel');
+    if (!panel) return;
+
+    this.terminalVisible = !this.terminalVisible;
+    panel.style.display = this.terminalVisible ? 'flex' : 'none';
+
+    if (this.terminalVisible && this.terminalManager) {
+      this.terminalManager.fit();
+    }
+  }
+
+  toggleAIPanel() {
+    const panel = document.getElementById('right-ai-panel');
+    if (!panel) return;
+
+    const isVisible = panel.style.display !== 'none';
+    panel.style.display = isVisible ? 'none' : 'flex';
+
+    if (!isVisible && this.editorManager.editor) {
+      this.editorManager.editor.layout();
+    }
   }
 }
 

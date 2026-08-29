@@ -1,3 +1,6 @@
+import { Terminal } from 'xterm';
+import { FitAddon } from 'xterm-addon-fit';
+import 'xterm/css/xterm.css';
 import { eventBus } from '../utils/events.js';
 import { settings } from '../settings/settings.js';
 
@@ -9,36 +12,14 @@ export class TerminalManager {
     this.init();
   }
 
-  async init() {
-    try {
-      if (window.Terminal) {
-        this.setupXterm();
-      } else {
-        // Load xterm dynamically via CDN or npm bundle
-        const script = document.createElement('script');
-        script.src = 'https://cdn.jsdelivr.net/npm/xterm@5.5.0/lib/xterm.js';
-        const css = document.createElement('link');
-        css.rel = 'stylesheet';
-        css.href = 'https://cdn.jsdelivr.net/npm/xterm@5.5.0/css/xterm.css';
-        document.head.appendChild(css);
-
-        script.onload = () => {
-          this.setupXterm();
-        };
-        script.onerror = () => {
-          this.setupFallbackTerminal();
-        };
-        document.head.appendChild(script);
-      }
-    } catch (e) {
-      this.setupFallbackTerminal();
-    }
+  init() {
+    this.setupXterm();
   }
 
   setupXterm() {
-    if (!window.Terminal || this.term) return;
+    if (this.term) return;
 
-    this.term = new window.Terminal({
+    this.term = new Terminal({
       fontFamily: settings.get('fontFamily'),
       fontSize: settings.get('terminalFontSize') || 12,
       theme: {
@@ -59,8 +40,13 @@ export class TerminalManager {
       rows: 14
     });
 
+    this.fitAddon = new FitAddon();
+    this.term.loadAddon(this.fitAddon);
+
     this.containerEl.innerHTML = '';
     this.term.open(this.containerEl);
+    this.fitAddon.fit();
+
     this.term.writeln('\x1b[1;36mFeather IDE Terminal Initialized\x1b[0m');
     this.term.writeln('Type shell commands below or interface with workspace tools.');
     this.term.write('\r\n$ ');
@@ -89,11 +75,16 @@ export class TerminalManager {
     eventBus.emit('terminal:ready');
   }
 
-  setupFallbackTerminal() {
-    this.containerEl.innerHTML = `
-      <div style="font-family: monospace; color: #34d399; padding: 8px;">
-        Feather IDE PTY Terminal Active (Web Console Mode)
-      </div>
-    `;
+  fit() {
+    if (this.fitAddon) {
+      this.fitAddon.fit();
+    }
+  }
+
+  dispose() {
+    if (this.term) {
+      this.term.dispose();
+      this.term = null;
+    }
   }
 }
