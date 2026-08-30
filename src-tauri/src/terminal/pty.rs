@@ -2,6 +2,7 @@ use portable_pty::{native_pty_system, CommandBuilder, PtySize};
 use serde::Serialize;
 use std::io::{Read, Write};
 use std::sync::{Arc, Mutex};
+use tauri::Emitter;
 
 #[derive(Clone, Serialize)]
 pub struct PtyPayload {
