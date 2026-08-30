@@ -9,6 +9,7 @@ export class ChatPanelManager {
     this.messages = [];
     this.currentStreamingMsgEl = null;
     this.currentStreamingText = '';
+    this.status = 'ready'; // 'ready' | 'thinking' | 'error'
     this.init();
   }
 
@@ -18,10 +19,16 @@ export class ChatPanelManager {
   }
 
   bindEvents() {
+    // Status changes
+    eventBus.on('agent:statusChanged', ({ status, message }) => {
+      this.status = status || 'ready';
+      this.updateStatusIndicator(message);
+    });
+
     eventBus.on('agent:streamStart', ({ userPrompt }) => {
-      this.addMessage({ author: 'User', type: 'user', content: userPrompt });
+      this.addMessage({ author: 'You', type: 'user', content: userPrompt });
       this.currentStreamingText = '';
-      this.currentStreamingMsgEl = this.addMessage({ author: 'Antigravity CLI Agent', type: 'agent', content: '...' });
+      this.currentStreamingMsgEl = this.addMessage({ author: 'Agent', type: 'agent', content: '...' });
     });
 
     eventBus.on('agent:streamChunk', ({ chunk }) => {
@@ -30,6 +37,9 @@ export class ChatPanelManager {
         const contentEl = this.currentStreamingMsgEl.querySelector('.message-content');
         if (contentEl) {
           contentEl.innerHTML = this.formatMarkdown(this.currentStreamingText);
+          // Auto-scroll
+          const messagesEl = this.containerEl.querySelector('.ai-chat-messages');
+          if (messagesEl) messagesEl.scrollTop = messagesEl.scrollHeight;
         }
       }
     });
@@ -47,12 +57,12 @@ export class ChatPanelManager {
           const stepCard = document.createElement('div');
           stepCard.className = 'ai-step-card';
           stepCard.innerHTML = `
-            <div class="ai-step-title">AI Proposed File Modification</div>
+            <div class="ai-step-title">${getIcon('check')} Proposed File Modification</div>
             <div style="font-size: 12px; color: var(--text-secondary);">
-              Target File: <code>${edits[0].filePath}</code>
+              Target: <code>${edits[0].filePath}</code>
             </div>
             <div class="ai-step-actions">
-              <button class="btn-primary review-diff-btn">Review & Approve Edits</button>
+              <button class="btn-primary review-diff-btn">Review & Apply</button>
             </div>
           `;
           stepCard.querySelector('.review-diff-btn').addEventListener('click', () => {
@@ -65,12 +75,31 @@ export class ChatPanelManager {
     });
 
     eventBus.on('agent:error', ({ error }) => {
-      this.addMessage({ author: 'System Error', type: 'agent', content: `Error: ${error}` });
+      this.addMessage({ author: 'System', type: 'error', content: `Error: ${error}` });
     });
+  }
+
+  updateStatusIndicator(message) {
+    const dot = this.containerEl.querySelector('.status-dot');
+    const label = this.containerEl.querySelector('.status-label');
+    if (!dot) return;
+
+    dot.className = 'status-dot';
+    if (this.status === 'thinking') {
+      dot.classList.add('busy');
+      if (label) label.textContent = message || 'Thinking...';
+    } else if (this.status === 'error') {
+      dot.classList.add('error');
+      if (label) label.textContent = message || 'Error';
+    } else {
+      if (label) label.textContent = message || 'Ready';
+    }
   }
 
   addMessage({ author, type, content }) {
     const messagesEl = this.containerEl.querySelector('.ai-chat-messages');
+    if (!messagesEl) return null;
+
     const msgEl = document.createElement('div');
     msgEl.className = `chat-message ${type}`;
     msgEl.innerHTML = `
@@ -87,7 +116,6 @@ export class ChatPanelManager {
 
   formatMarkdown(text) {
     if (!text) return '';
-    // Basic escape and code block formatting
     let html = text
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
@@ -95,13 +123,15 @@ export class ChatPanelManager {
 
     // Format ```code``` blocks
     html = html.replace(/```(\w+)?[\r\n]+([\s\S]*?)```/g, (match, lang, code) => {
-      return `<pre><code>${code}</code></pre>`;
+      return `<pre><code>${code.trim()}</code></pre>`;
     });
 
     // Format `inline code`
     html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
-    
-    // Line breaks
+
+    // Bold
+    html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+
     return html.replace(/\n/g, '<br/>');
   }
 
@@ -110,7 +140,7 @@ export class ChatPanelManager {
       <div class="ai-chat-header">
         <div class="ai-status-indicator">
           <span class="status-dot"></span>
-          <span>Antigravity CLI Agent</span>
+          <span class="status-label">Ready</span>
         </div>
         <button id="clear-chat-btn" class="btn-icon" title="Clear Conversation">${getIcon('refresh')}</button>
       </div>
@@ -119,19 +149,19 @@ export class ChatPanelManager {
         <div class="chat-message agent">
           <div class="message-author">
             ${getIcon('bot')}
-            <span>Antigravity Agent</span>
+            <span>Agent</span>
           </div>
           <div class="message-content">
-            Welcome to Feather IDE. Ask questions or instruct the agent to write, refactor, or test your workspace code.
+            Welcome to Feather IDE. Ask me to write, refactor, or test your code. I can propose edits that you review before applying.
           </div>
         </div>
       </div>
 
       <div class="ai-chat-input-wrapper">
-        <textarea id="ai-user-prompt" class="chat-textarea" placeholder="Ask AI agent (e.g. 'Refactor src/main.js to use ES modules')..."></textarea>
+        <textarea id="ai-user-prompt" class="chat-textarea" placeholder="Ask the AI agent..."></textarea>
         <div class="chat-input-controls">
-          <span style="font-size: 11px; color: var(--text-muted);">Press Enter to Send</span>
-          <button id="send-ai-btn" class="btn-primary">Send Prompt</button>
+          <span style="font-size: 11px; color: var(--text-muted);">Enter to send</span>
+          <button id="send-ai-btn" class="btn-primary">${getIcon('play')} Send</button>
         </div>
       </div>
     `;
@@ -156,7 +186,10 @@ export class ChatPanelManager {
     });
 
     this.containerEl.querySelector('#clear-chat-btn').addEventListener('click', () => {
-      this.containerEl.querySelector('.ai-chat-messages').innerHTML = '';
+      const messages = this.containerEl.querySelector('.ai-chat-messages');
+      if (messages) messages.innerHTML = '';
+      // Re-add welcome
+      this.addMessage({ author: 'Agent', type: 'agent', content: 'Chat cleared. How can I help?' });
     });
   }
 }

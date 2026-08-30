@@ -14,7 +14,7 @@ pub struct PtyState {
 
 #[tauri::command]
 pub fn pty_spawn<R: tauri::Runtime>(
-    _app_handle: tauri::AppHandle<R>,
+    app_handle: tauri::AppHandle<R>,
     state: tauri::State<'_, PtyState>,
 ) -> Result<(), String> {
     let pty_system = native_pty_system();
@@ -39,13 +39,13 @@ pub fn pty_spawn<R: tauri::Runtime>(
     }
 
     std::thread::spawn(move || {
-        let mut buf = [0u8; 1024];
+        let mut buf = [0u8; 4096];
         while let Ok(n) = reader.read(&mut buf) {
             if n == 0 {
                 break;
             }
-            let _data = String::from_utf8_lossy(&buf[..n]).to_string();
-            // Emit to frontend via tauri event
+            let data = String::from_utf8_lossy(&buf[..n]).to_string();
+            let _ = app_handle.emit("pty-data", PtyPayload { data });
         }
         let _ = child.wait();
     });

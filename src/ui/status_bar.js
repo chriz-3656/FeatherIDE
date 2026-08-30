@@ -7,11 +7,13 @@ export class StatusBarManager {
     this.state = {
       branch: 'main',
       aiStatus: 'Ready',
-      language: 'JavaScript',
+      language: 'Plain Text',
       encoding: 'UTF-8',
       line: 1,
-      column: 1
+      column: 1,
+      message: ''
     };
+    this.messageTimer = null;
     this.init();
     this.bindEvents();
   }
@@ -26,8 +28,8 @@ export class StatusBarManager {
       this.render();
     });
 
-    eventBus.on('agent:statusChanged', ({ message }) => {
-      this.state.aiStatus = message || 'Ready';
+    eventBus.on('agent:statusChanged', ({ status, message }) => {
+      this.state.aiStatus = message || (status === 'thinking' ? 'Thinking...' : 'Ready');
       this.render();
     });
 
@@ -41,6 +43,17 @@ export class StatusBarManager {
       this.state.column = column;
       this.render();
     });
+
+    eventBus.on('status:message', ({ message }) => {
+      this.state.message = message;
+      this.render();
+      // Clear message after 4 seconds
+      if (this.messageTimer) clearTimeout(this.messageTimer);
+      this.messageTimer = setTimeout(() => {
+        this.state.message = '';
+        this.render();
+      }, 4000);
+    });
   }
 
   render() {
@@ -48,6 +61,7 @@ export class StatusBarManager {
       <div class="status-bar-group">
         <span class="status-item">${getIcon('git')} ${this.state.branch}</span>
         <span class="status-item">${getIcon('bot')} AI: ${this.state.aiStatus}</span>
+        ${this.state.message ? `<span class="status-item" style="color: var(--text-accent);">${this.state.message}</span>` : ''}
       </div>
 
       <div class="status-bar-group">
